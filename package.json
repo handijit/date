@@ -1,0 +1,91 @@
+{
+  "name": "@handijitcom/date",
+  "version": "1.0.0",
+  "description": "Dependency-free calendar dates and time zones: day arithmetic on yyyy-MM-dd dates that no daylight saving change can bend, wall-clock time in any IANA zone to an instant and back through Intl alone, dd.MM.yyyy HH:mm text and the Turkish day and month names.",
+  "author": "Ahmet ilhan <ahmetilhan.dev@gmail.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/handijit/date.git"
+  },
+  "homepage": "https://github.com/handijit/date#readme",
+  "bugs": {
+    "url": "https://github.com/handijit/date/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./build/index.cjs",
+  "module": "./build/index.mjs",
+  "types": "./build/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./build/index.d.mts",
+        "default": "./build/index.mjs"
+      },
+      "require": {
+        "types": "./build/index.d.ts",
+        "default": "./build/index.cjs"
+      },
+      "default": "./build/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "files": [
+    "build",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "prettier": "@handijitcom/config/prettier",
+  "scripts": {
+    "build": "sh ./scripts/prod-build.sh",
+    "dev": "sh ./scripts/dev-build.sh",
+    "lint": "eslint . --max-warnings 0 && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
+    "test": "vitest run --coverage",
+    "size": "node ./scripts/report-size.mjs",
+    "verify:build": "node ./scripts/verify-build.mjs",
+    "lint:package": "publint && attw --pack .",
+    "test:smoke": "sh ./scripts/smoke-test.sh",
+    "verify": "npm run lint && npm run typecheck && npm run test && npm run build && npm run verify:build && npm run size && npm run lint:package && npm run test:smoke",
+    "prepublishOnly": "npm run verify"
+  },
+  "keywords": [
+    "date",
+    "calendar",
+    "time-zone",
+    "timezone",
+    "iana",
+    "dst",
+    "daylight-saving",
+    "add-days",
+    "iso-weekday",
+    "wall-clock",
+    "intl",
+    "turkish",
+    "handijit"
+  ],
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@handijitcom/config": "^1.0.1",
+    "@rollup/plugin-typescript": "^12.3.0",
+    "@types/node": "^26.2.0",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "@vitest/coverage-v8": "^5.1.0",
+    "eslint": "^10.14.0",
+    "prettier": "^3.9.10",
+    "publint": "^0.3.25",
+    "rollup": "^4.62.4",
+    "rollup-plugin-dts": "^6.5.1",
+    "tslib": "^2.8.1",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "^5.1.0"
+  }
+}
