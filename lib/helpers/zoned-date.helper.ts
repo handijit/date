@@ -43,6 +43,33 @@ const readTimestamp = (date: unknown, source: string): number => {
   return Math.trunc(timestamp) + 0;
 };
 
+/** The fields a formatter's parts must hold, with the range each must fall in. */
+const FIELD_RANGES = {
+  year: [1, 9999],
+  month: [1, 12],
+  day: [1, 31],
+  hour: [0, 23],
+  minute: [0, 59],
+  second: [0, 59],
+} as const;
+
+/**
+ * The hour on a 24-hour clock. The formatter asks for `hourCycle: "h23"`, but an engine may not
+ * honour it: one answers on a 12-hour clock with a `dayPeriod` part ("AM" / "PM"), another writes
+ * midnight as 24 (the old `h24` bug). Both read right here, so the answer does not depend on how
+ * far a platform's Intl goes (React Native's Hermes uses the device's own on iOS and Android).
+ */
+const readHour = (
+  hour: string | undefined,
+  dayPeriod: string | undefined
+): number => {
+  const value = Number(hour);
+  if (dayPeriod === undefined) return value === 24 ? 0 : value;
+  if (/^a/i.test(dayPeriod)) return value % 12;
+  if (/^p/i.test(dayPeriod)) return (value % 12) + 12;
+  return Number.NaN;
+};
+
 /** Reads the wall-clock date and time a checked timestamp has in a time zone. */
 const readWallClock = (
   timestamp: number,
@@ -61,14 +88,25 @@ const readWallClock = (
   )) {
     fields[part.type] = part.value;
   }
-  return {
+  const wallClock: CalendarDateTime = {
     year: Number(fields.year),
     month: Number(fields.month),
     day: Number(fields.day),
-    hour: Number(fields.hour),
+    hour: readHour(fields.hour, fields.dayPeriod),
     minute: Number(fields.minute),
     second: Number(fields.second),
   };
+  // A platform whose Intl answers in a shape not read above fails loudly here, never with a
+  // wrong time.
+  for (const [name, [min, max]] of Object.entries(FIELD_RANGES)) {
+    const value = wallClock[name as keyof CalendarDateTime];
+    if (!Number.isInteger(value) || value < min || value > max) {
+      throw new Error(
+        `${source}: the platform's Intl.DateTimeFormat answered with a date this package cannot read (${name})`
+      );
+    }
+  }
+  return wallClock;
 };
 
 /** Reads the wall-clock date and time an instant has in a time zone. */

@@ -24,13 +24,15 @@ two bridges between them, so no program converts with the machine's time zone by
 - **The proleptic Gregorian calendar, years 0001 to 9999**, the calendar of `Date`.
 - **Turkish names**: `DAY_NAMES` (Monday first), `MONTH_NAMES`, and `formatDateTime`'s
   `dd.MM.yyyy HH:mm`.
-- **Zero dependencies**, no module-level work; runs in Node, Electron, a browser or a worker.
-- **246 tests, 100 % coverage** of statements, branches, functions and lines.
-- **Size**: 5.14 kB gzip as shipped (unminified ESM, with comments).
+- **Zero dependencies**, no module-level work; runs in Node, Electron, a browser, a worker or
+  React Native (Hermes); see [Environments](#environments).
+- **255 tests, 100 % coverage** of statements, branches, functions and lines.
+- **Size**: 5.68 kB gzip as shipped (unminified ESM, with comments).
 
 ## Table of contents
 
 - [Requirements](#requirements)
+- [Environments](#environments)
 - [Installation](#installation)
 - [Quick start](#quick-start)
 - [When to use it](#when-to-use-it)
@@ -52,6 +54,38 @@ two bridges between them, so no program converts with the machine's time zone by
 - Node.js 24 or later, Electron's main process, a renderer, a browser or a worker.
 - `Intl.DateTimeFormat` with the IANA time zone database, which every current browser and every
   official Node.js build (full ICU) has. The answers are as current as the runtime's zone data.
+
+## Environments
+
+| Environment                                  | Supported   | Notes                                                                   |
+| -------------------------------------------- | ----------- | ----------------------------------------------------------------------- |
+| Node.js 24+ (full ICU)                       | yes         |                                                                         |
+| Electron (main, renderer), browsers, workers | yes         |                                                                         |
+| React Native (Hermes), iOS and Android       | yes (1.0.1) | `Intl.DateTimeFormat` with `timeZone` comes from the device; see below. |
+
+The package uses one piece of `Intl`: `Intl.DateTimeFormat` with a `timeZone`, read through
+`formatToParts`. It uses no `Intl.PluralRules`, `RelativeTimeFormat`, `ListFormat` or `Segmenter`
+(which Hermes lacks), no DOM and nothing of Node; `formatDateTime` and the names build their text
+themselves, so no output depends on the platform's locale data.
+
+On React Native, Hermes answers `Intl.DateTimeFormat` with the platform's own implementation (iOS
+Foundation, Android ICU), and the IANA zone data is the device's:
+
+- **The zone data is as current as the device's OS.** A zone whose rules changed after the
+  device's last OS update gives the old offset, as an outdated browser would.
+- **The answer's shape may differ by platform**; the package reads it either way. It asks for a
+  24-hour clock (`hourCycle: "h23"`), but also reads a 12-hour answer with a day period and
+  midnight written as 24. An answer it cannot read (a missing field, foreign digits) throws an
+  `Error` instead of returning a wrong time.
+- **Check on a device.** As for any `Intl`-backed helper in an RN app, run the functions the app
+  uses on iOS and Android once (the release smoke test), with `Europe/Istanbul` and any other
+  zone the app names.
+- A business date (`"yyyy-MM-dd"`) and the calendar arithmetic (`addDays`, `daysBetween`,
+  `getIsoWeekday`, `getDaysInMonth`, `isTimeOfDay`) use no `Intl` at all.
+
+A test (`__tests__/react-native.test.ts`) walks the entry's imports and fails on any other `Intl`
+member, a DOM global or Node, and runs the time zone functions against a 12-hour answer, a
+midnight written as 24 and unreadable answers.
 
 ## Installation
 
@@ -372,6 +406,7 @@ const left = daysBetween(today, "2026-12-31");
 | A time zone `Intl` does not know                                                        | `RangeError`: `unknown time zone "…"`            |
 | `days` that is not a safe integer; a year outside 1 to 9999; a month outside 1 to 12    | `RangeError` (`TypeError` for a non-number)      |
 | A result outside the supported years                                                    | `RangeError`                                     |
+| The platform's `Intl.DateTimeFormat` answers in a shape the package cannot read         | `Error` (1.0.1)                                  |
 
 Every message starts with the function's name, such as
 `zonedTimeToInstant: expected a time of day like "09:30", received "24:00"`.
@@ -382,8 +417,8 @@ Measured by `npm run size` on the unminified builds (Node 26):
 
 | File               | Raw      | Gzip    | Brotli  |
 | ------------------ | -------- | ------- | ------- |
-| `build/index.mjs`  | 15.45 kB | 5.14 kB | 4.42 kB |
-| `build/index.cjs`  | 15.69 kB | 5.17 kB | 4.46 kB |
+| `build/index.mjs`  | 16.86 kB | 5.68 kB | 4.90 kB |
+| `build/index.cjs`  | 17.10 kB | 5.72 kB | 4.93 kB |
 | `build/index.d.ts` | 3.72 kB  | 1.46 kB | 1.22 kB |
 
 The gzip budget is 6 kB; `npm run verify` fails past it. The package declares
@@ -459,7 +494,7 @@ The ESLint, Prettier, TypeScript and Vitest settings come from
 keeps `lib/` free of Node, DOM and React. CI runs the gate on Node 24 (the engines floor) and 26
 (the Active LTS).
 
-The 246 tests run in Node; coverage must stay at 100 %. Each module has its own test file,
+The 255 tests run in Node; coverage must stay at 100 %. Each module has its own test file,
 `index.test.ts` pins the exports, `types.test.ts` the type surface, `regression.test.ts` the fixed
 bugs and `readme.test.ts` the examples of this README. `scripts/verify-build.mjs` checks that the
 build imports nothing, that ES module and CommonJS export the same names, and that every path

@@ -7,6 +7,23 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-15
+
+### Fixed
+
+- The time zone functions read the platform's `Intl.DateTimeFormat` answer whatever clock it is
+  written on: a 12-hour answer with a day period (an engine that ignores `hourCycle: "h23"`)
+  and midnight written as 24 both give the right wall time. An answer the package cannot read (a
+  missing field, foreign digits, an unknown day period) throws an `Error` naming the function
+  instead of returning `NaN` fields.
+
+### Added
+
+- README "Environments": React Native (Hermes) on iOS and Android is supported, with its
+  caveats (zone data from the device's OS, a device check of the functions an app uses).
+- A test that walks the entry's imports and fails on an `Intl` member other than
+  `DateTimeFormat`, a DOM global or Node, and runs the functions against the answer shapes above.
+
 ## [1.0.0] - 2026-12-12
 
 First release. The date and time zone functions of `@handijit/tr` 1.3.2 move into a package of
@@ -36,5 +53,6 @@ the fixes below; [the README's migration table](./README.md#migrating-from-handi
   the date and time were those of the whole millisecond. The timestamp is now cut toward zero, as
   `new Date(1.5)` and `Intl` do: `millisecond: 1`, `offset: "+02:00"`.
 
-[Unreleased]: https://github.com/handijit/date/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/handijit/date/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/handijit/date/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/handijit/date/releases/tag/v1.0.0

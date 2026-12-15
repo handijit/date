@@ -1,6 +1,6 @@
 {
   "name": "@handijitcom/date",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Dependency-free calendar dates and time zones: day arithmetic on yyyy-MM-dd dates that no daylight saving change can bend, wall-clock time in any IANA zone to an instant and back through Intl alone, dd.MM.yyyy HH:mm text and the Turkish day and month names.",
   "author": "Ahmet ilhan <ahmetilhan.dev@gmail.com>",
   "license": "MIT",
