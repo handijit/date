@@ -4,6 +4,12 @@ type TimeZoneOptions = {
   timeZone?: string;
 };
 
+/** Options of `formatDateTime`. */
+type FormatDateTimeOptions = TimeZoneOptions & {
+  /** "short": "15.12.2026 14:05" (the default); "long": "15 Aralık 2026, 14:05". */
+  style?: "short" | "long";
+};
+
 /** An instant as the wall clock of a time zone shows it (`instantToZonedTime`). */
 type ZonedTime = {
   /** The calendar date, "yyyy-MM-dd": the company's day when the zone is the company's. */
@@ -38,4 +44,10 @@ type CalendarDateTime = CalendarDate & {
   second: number;
 };
 
-export type { CalendarDate, CalendarDateTime, TimeZoneOptions, ZonedTime };
+export type {
+  CalendarDate,
+  CalendarDateTime,
+  FormatDateTimeOptions,
+  TimeZoneOptions,
+  ZonedTime,
+};

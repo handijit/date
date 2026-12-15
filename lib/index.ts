@@ -9,7 +9,11 @@ import instantToZonedTime from "./modules/instant-to-zoned-time";
 import isTimeOfDay from "./modules/is-time-of-day";
 import MONTH_NAMES from "./modules/month-names";
 import zonedTimeToInstant from "./modules/zoned-time-to-instant";
-import type { TimeZoneOptions, ZonedTime } from "./types";
+import type {
+  FormatDateTimeOptions,
+  TimeZoneOptions,
+  ZonedTime,
+} from "./types";
 
 export {
   addDays,
@@ -23,4 +27,4 @@ export {
   MONTH_NAMES,
   zonedTimeToInstant,
 };
-export type { TimeZoneOptions, ZonedTime };
+export type { FormatDateTimeOptions, TimeZoneOptions, ZonedTime };

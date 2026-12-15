@@ -23,11 +23,11 @@ two bridges between them, so no program converts with the machine's time zone by
   to 2040.
 - **The proleptic Gregorian calendar, years 0001 to 9999**, the calendar of `Date`.
 - **Turkish names**: `DAY_NAMES` (Monday first), `MONTH_NAMES`, and `formatDateTime`'s
-  `dd.MM.yyyy HH:mm`.
+  `dd.MM.yyyy HH:mm` or, with `style: "long"`, "15 Aralık 2026, 14:05".
 - **Zero dependencies**, no module-level work; runs in Node, Electron, a browser, a worker or
   React Native (Hermes); see [Environments](#environments).
-- **255 tests, 100 % coverage** of statements, branches, functions and lines.
-- **Size**: 5.68 kB gzip as shipped (unminified ESM, with comments).
+- **265 tests, 100 % coverage** of statements, branches, functions and lines.
+- **Size**: 5.90 kB gzip as shipped (unminified ESM, with comments).
 
 ## Table of contents
 
@@ -57,11 +57,11 @@ two bridges between them, so no program converts with the machine's time zone by
 
 ## Environments
 
-| Environment                                  | Supported   | Notes                                                                   |
-| -------------------------------------------- | ----------- | ----------------------------------------------------------------------- |
-| Node.js 24+ (full ICU)                       | yes         |                                                                         |
-| Electron (main, renderer), browsers, workers | yes         |                                                                         |
-| React Native (Hermes), iOS and Android       | yes (1.0.1) | `Intl.DateTimeFormat` with `timeZone` comes from the device; see below. |
+| Environment                                  | Supported   | Notes                                                                                                                                                            |
+| -------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Node.js 24+ (full ICU)                       | yes         |                                                                                                                                                                  |
+| Electron (main, renderer), browsers, workers | yes         |                                                                                                                                                                  |
+| React Native (Hermes), iOS and Android       | yes (1.0.1) | `Intl.DateTimeFormat` with `timeZone` comes from the device; see below. `formatDateTime`'s long style (1.1.0) writes the month name itself, with no locale data. |
 
 The package uses one piece of `Intl`: `Intl.DateTimeFormat` with a `timeZone`, read through
 `formatToParts`. It uses no `Intl.PluralRules`, `RelativeTimeFormat`, `ListFormat` or `Segmenter`
@@ -155,6 +155,11 @@ calendars other than the Gregorian. The Turkish `dd.MM.yyyy` date alone (`format
 type TimeZoneOptions = {
   /** IANA time zone the instant is read in. Defaults to "Europe/Istanbul". */
   timeZone?: string;
+};
+
+type FormatDateTimeOptions = TimeZoneOptions & {
+  /** "short": "15.12.2026 14:05" (the default); "long": "15 Aralık 2026, 14:05". (1.1.0) */
+  style?: "short" | "long";
 };
 
 type ZonedTime = {
@@ -338,17 +343,27 @@ instantToZonedTime(new Date("2026-11-12T09:00:00Z"), {
 ### `formatDateTime`
 
 ```ts
-formatDateTime(date: Date | number, options?: TimeZoneOptions): string
+formatDateTime(date: Date | number, options?: FormatDateTimeOptions): string
 ```
 
-**Returns** the instant as `dd.MM.yyyy HH:mm` on the 24-hour clock of the time zone. Midnight is
-`00:00`, never `24:00`; seconds are cut off, not rounded.
+**Returns** the instant on the 24-hour clock of the time zone, in one of two styles (Han Dijit's
+TASARIM date rules):
+
+| `style`             | Written as           | Example                   | Use                                  |
+| ------------------- | -------------------- | ------------------------- | ------------------------------------ |
+| `"short"` (default) | `dd.MM.yyyy HH:mm`   | `"15.12.2026 14:05"`      | tables, lists, forms, exports        |
+| `"long"` (1.1.0)    | `d MMMM yyyy, HH:mm` | `"15 Aralık 2026, 14:05"` | a detail screen, a message, an email |
+
+The long form writes the day without a leading zero and the month from `MONTH_NAMES`. Midnight is
+`00:00`, never `24:00`; seconds are cut off, not rounded. A `style` other than `"short"` or
+`"long"` is a `RangeError`.
 
 ```ts
 formatDateTime(new Date("2026-11-10T11:30:00Z")); // "10.11.2026 14:30"
 formatDateTime(new Date("2026-11-10T11:30:00Z"), { timeZone: "Europe/Berlin" }); // "10.11.2026 12:30"
 formatDateTime(new Date("2026-11-10T21:30:00Z")); // "11.11.2026 00:30"
 formatDateTime(0); // "01.01.1970 02:00"
+formatDateTime(new Date("2026-12-15T11:05:00Z"), { style: "long" }); // "15 Aralık 2026, 14:05"
 formatDateTime("2026-11-10"); // throws TypeError: formatDateTime: expected a Date or a timestamp in milliseconds, received string
 ```
 
@@ -407,6 +422,7 @@ const left = daysBetween(today, "2026-12-31");
 | `days` that is not a safe integer; a year outside 1 to 9999; a month outside 1 to 12    | `RangeError` (`TypeError` for a non-number)      |
 | A result outside the supported years                                                    | `RangeError`                                     |
 | The platform's `Intl.DateTimeFormat` answers in a shape the package cannot read         | `Error` (1.0.1)                                  |
+| A `formatDateTime` `style` other than `"short"` or `"long"`                             | `RangeError` (1.1.0)                             |
 
 Every message starts with the function's name, such as
 `zonedTimeToInstant: expected a time of day like "09:30", received "24:00"`.
@@ -417,9 +433,9 @@ Measured by `npm run size` on the unminified builds (Node 26):
 
 | File               | Raw      | Gzip    | Brotli  |
 | ------------------ | -------- | ------- | ------- |
-| `build/index.mjs`  | 16.86 kB | 5.68 kB | 4.90 kB |
-| `build/index.cjs`  | 17.10 kB | 5.72 kB | 4.93 kB |
-| `build/index.d.ts` | 3.72 kB  | 1.46 kB | 1.22 kB |
+| `build/index.mjs`  | 17.50 kB | 5.90 kB | 5.09 kB |
+| `build/index.cjs`  | 17.74 kB | 5.93 kB | 5.12 kB |
+| `build/index.d.ts` | 4.07 kB  | 1.59 kB | 1.36 kB |
 
 The gzip budget is 6 kB; `npm run verify` fails past it. The package declares
 `"sideEffects": false`, so a bundler drops what a program does not import. The only state is a
@@ -434,7 +450,8 @@ cache of at most eight `Intl.DateTimeFormat` objects, one per time zone in use, 
 ## TypeScript
 
 The types ship with the package, one bundled declaration for bundler, Node CommonJS and Node ES
-module resolution. `TimeZoneOptions` and `ZonedTime` are exported as types. Calendar dates and
+module resolution. `TimeZoneOptions`, `FormatDateTimeOptions` (1.1.0) and `ZonedTime` are exported
+as types. Calendar dates and
 times of day are plain `string`s: the functions check them at run time.
 
 ## FAQ

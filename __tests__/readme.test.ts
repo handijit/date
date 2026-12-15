@@ -150,6 +150,9 @@ describe("README", () => {
       "11.11.2026 00:30"
     );
     expect(formatDateTime(0)).toBe("01.01.1970 02:00");
+    expect(
+      formatDateTime(new Date("2026-12-15T11:05:00Z"), { style: "long" })
+    ).toBe("15 Aralık 2026, 14:05");
     expect(() => formatDateTime("2026-11-10" as unknown as number)).toThrow(
       new TypeError(
         "formatDateTime: expected a Date or a timestamp in milliseconds, received string"

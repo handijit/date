@@ -12,7 +12,11 @@ import {
   MONTH_NAMES,
   zonedTimeToInstant,
 } from "../lib/index";
-import type { TimeZoneOptions, ZonedTime } from "../lib/index";
+import type {
+  FormatDateTimeOptions,
+  TimeZoneOptions,
+  ZonedTime,
+} from "../lib/index";
 
 describe("type surface", () => {
   test("should keep the signatures of @handijit/tr 1.3.2", () => {
@@ -34,9 +38,11 @@ describe("type surface", () => {
     expectTypeOf(instantToZonedTime).toEqualTypeOf<
       (date: Date | number, options?: TimeZoneOptions) => ZonedTime
     >();
+    // 1.1.0 widens the options with `style`; every 1.0 call still type-checks.
     expectTypeOf(formatDateTime).toEqualTypeOf<
-      (date: Date | number, options?: TimeZoneOptions) => string
+      (date: Date | number, options?: FormatDateTimeOptions) => string
     >();
+    expectTypeOf<TimeZoneOptions>().toExtend<FormatDateTimeOptions>();
     expectTypeOf(isTimeOfDay).toEqualTypeOf<(value: unknown) => boolean>();
     expectTypeOf(DAY_NAMES).toEqualTypeOf<readonly string[]>();
     expectTypeOf(MONTH_NAMES).toEqualTypeOf<readonly string[]>();

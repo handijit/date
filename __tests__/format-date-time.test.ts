@@ -116,4 +116,40 @@ describe("formatDateTime", () => {
       )
     );
   });
+
+  describe("style", () => {
+    test.each([
+      [Date.UTC(2026, 11, 15, 11, 5), "15 Aralık 2026, 14:05"],
+      [Date.UTC(2026, 0, 4, 21, 30), "5 Ocak 2026, 00:30"],
+      [Date.UTC(2026, 1, 28, 6, 0), "28 Şubat 2026, 09:00"],
+      [Date.UTC(2026, 7, 31, 20, 59), "31 Ağustos 2026, 23:59"],
+    ])("should write %j long in Istanbul as %s", (date, expected) => {
+      expect(formatDateTime(date, { style: "long" })).toBe(expected);
+    });
+
+    test("should write the long form in the given zone and keep short the default", () => {
+      const at = Date.UTC(2026, 11, 15, 11, 5);
+      expect(
+        formatDateTime(at, { style: "long", timeZone: "Europe/Berlin" })
+      ).toBe("15 Aralık 2026, 12:05");
+      expect(formatDateTime(at, { style: "short" })).toBe("15.12.2026 14:05");
+      expect(formatDateTime(at, { style: undefined })).toBe("15.12.2026 14:05");
+    });
+
+    test.each([
+      ["medium", 'received "medium"'],
+      ["", 'received ""'],
+      [`x${"y".repeat(40)}`, `received "x${"y".repeat(31)}"`],
+      [1, "received number"],
+      [null, "received null"],
+    ])("should throw a RangeError for the style %j", (style, tail) => {
+      expect(() =>
+        formatDateTime(0, { style: style as unknown as "long" })
+      ).toThrow(
+        new RangeError(
+          `formatDateTime: expected style to be "short" or "long", ${tail}`
+        )
+      );
+    });
+  });
 });

@@ -7,6 +7,16 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
+### Added
+
+- `formatDateTime` `style: "long"`: "15 Aralık 2026, 14:05" (the day without a leading zero, the
+  Turkish month name, the 24-hour time of the zone). `style: "short"` is the default and the 1.0
+  output, "15.12.2026 14:05". The long form builds its text itself: no `Intl` beyond the
+  `DateTimeFormat` the zone functions already use, so it runs the same on React Native (Hermes).
+- `FormatDateTimeOptions` type (`TimeZoneOptions` and `style`).
+
 ## [1.0.1] - 2026-12-15
 
 ### Fixed
