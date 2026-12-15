@@ -23,11 +23,13 @@ two bridges between them, so no program converts with the machine's time zone by
   to 2040.
 - **The proleptic Gregorian calendar, years 0001 to 9999**, the calendar of `Date`.
 - **Turkish names**: `DAY_NAMES` (Monday first), `MONTH_NAMES`, and `formatDateTime`'s
-  `dd.MM.yyyy HH:mm` or, with `style: "long"`, "15 Aralık 2026, 14:05".
+  `dd.MM.yyyy HH:mm` or, with `style: "long"`, "15 Aralık 2026, 14:05"; `formatRelativeTime`
+  ("az önce", "5 dakika önce", "dün", "3 gün önce") and `formatShortDate` ("6 Kas",
+  "6 Kas 2025"), written by the package itself, without `Intl.RelativeTimeFormat`.
 - **Zero dependencies**, no module-level work; runs in Node, Electron, a browser, a worker or
   React Native (Hermes); see [Environments](#environments).
-- **265 tests, 100 % coverage** of statements, branches, functions and lines.
-- **Size**: 5.90 kB gzip as shipped (unminified ESM, with comments).
+- **320 tests, 100 % coverage** of statements, branches, functions and lines.
+- **Size**: 6.80 kB gzip as shipped (unminified ESM, with comments).
 
 ## Table of contents
 
@@ -137,6 +139,7 @@ calendars other than the Gregorian. The Turkish `dd.MM.yyyy` date alone (`format
 | Calendar date | `"2026-11-10"`                  | none      | `addDays`, `daysBetween`, `getIsoWeekday`               |
 | Time of day   | `"09:30"` (or `"09:30:15"`)     | none      | `isTimeOfDay`, `zonedTimeToInstant`                     |
 | Instant       | a `Date` or a timestamp in ms   | needed    | `instantToZonedTime`, `formatDateTime`, `getIsoWeekday` |
+| Instant + now | two instants                    | needed    | `formatRelativeTime`, `formatShortDate`                 |
 | Bridge        | date + time ⇄ instant in a zone | named     | `zonedTimeToInstant`, `instantToZonedTime`              |
 
 - Every zone-reading function takes `{ timeZone }`, an IANA name; the default is
@@ -160,6 +163,11 @@ type TimeZoneOptions = {
 type FormatDateTimeOptions = TimeZoneOptions & {
   /** "short": "15.12.2026 14:05" (the default); "long": "15 Aralık 2026, 14:05". (1.1.0) */
   style?: "short" | "long";
+};
+
+type RelativeToNowOptions = TimeZoneOptions & {
+  /** The moment the instant is compared with: a `Date` or a timestamp in ms. Defaults to `Date.now()`. (1.2.0) */
+  now?: Date | number;
 };
 
 type ZonedTime = {
@@ -367,6 +375,58 @@ formatDateTime(new Date("2026-12-15T11:05:00Z"), { style: "long" }); // "15 Aral
 formatDateTime("2026-11-10"); // throws TypeError: formatDateTime: expected a Date or a timestamp in milliseconds, received string
 ```
 
+### `formatRelativeTime`
+
+```ts
+formatRelativeTime(date: Date | number, options?: RelativeToNowOptions): string
+```
+
+**Returns** (1.2.0) how far the instant is from `now`, in Turkish:
+
+| Distance from `now`                                     | Past              | Future             |
+| ------------------------------------------------------- | ----------------- | ------------------ |
+| under a minute, either way                              | `"az önce"`       | `"az önce"`        |
+| 1 to 59 minutes                                         | `"5 dakika önce"` | `"5 dakika sonra"` |
+| 1 to 23 hours                                           | `"3 saat önce"`   | `"3 saat sonra"`   |
+| 24 hours or more, the next or previous date in the zone | `"dün"`           | `"yarın"`          |
+| 2 to 6 dates away                                       | `"3 gün önce"`    | `"3 gün sonra"`    |
+| 7 dates or more away                                    | `"6 Kas"`         | `"22 Ara"`         |
+
+Minutes and hours are elapsed time, cut down (59 min 59 s is "59 dakika"); under a day it never
+says "dün", so 23:30 yesterday at 14:05 is "14 saat önce". From 24 hours on it counts calendar
+dates in `timeZone`, and from a week on it is `formatShortDate`'s text. A moment less than a
+minute ahead is "az önce" too, so a server clock a few seconds ahead of the device's does not make
+a message just sent read as future. Pass `now` in tests and on the server; on a screen that stays
+open, call it again to refresh the text.
+
+```ts
+const now = new Date("2026-12-15T11:05:00Z"); // 14:05 in Istanbul
+formatRelativeTime(new Date("2026-12-15T11:04:30Z"), { now }); // "az önce"
+formatRelativeTime(new Date("2026-12-15T11:00:00Z"), { now }); // "5 dakika önce"
+formatRelativeTime(new Date("2026-12-15T08:05:00Z"), { now }); // "3 saat önce"
+formatRelativeTime(new Date("2026-12-14T08:00:00Z"), { now }); // "dün"
+formatRelativeTime(new Date("2026-12-12T08:00:00Z"), { now }); // "3 gün önce"
+formatRelativeTime(new Date("2026-11-06T08:00:00Z"), { now }); // "6 Kas"
+formatRelativeTime(new Date("2026-12-15T11:10:00Z"), { now }); // "5 dakika sonra"
+```
+
+### `formatShortDate`
+
+```ts
+formatShortDate(date: Date | number, options?: RelativeToNowOptions): string
+```
+
+**Returns** (1.2.0) the instant's date in `timeZone` with the three-letter Turkish month (Oca, Şub,
+Mar, Nis, May, Haz, Tem, Ağu, Eyl, Eki, Kas, Ara): `"6 Kas"`, with the year when it is not the year
+`now` has in that zone: `"6 Kas 2025"`. The day has no leading zero.
+
+```ts
+const now = new Date("2026-12-15T11:05:00Z");
+formatShortDate(new Date("2026-11-06T08:00:00Z"), { now }); // "6 Kas"
+formatShortDate(new Date("2025-11-06T08:00:00Z"), { now }); // "6 Kas 2025"
+formatShortDate(new Date("2026-12-31T21:30:00Z"), { now }); // "1 Oca 2027": already 2027 in Istanbul
+```
+
 ### `DAY_NAMES` and `MONTH_NAMES`
 
 ```ts
@@ -423,6 +483,7 @@ const left = daysBetween(today, "2026-12-31");
 | A result outside the supported years                                                    | `RangeError`                                     |
 | The platform's `Intl.DateTimeFormat` answers in a shape the package cannot read         | `Error` (1.0.1)                                  |
 | A `formatDateTime` `style` other than `"short"` or `"long"`                             | `RangeError` (1.1.0)                             |
+| A `now` that is not a valid instant (`formatRelativeTime`, `formatShortDate`)           | as the instant, named `<function> (now)` (1.2.0) |
 
 Every message starts with the function's name, such as
 `zonedTimeToInstant: expected a time of day like "09:30", received "24:00"`.
@@ -433,13 +494,13 @@ Measured by `npm run size` on the unminified builds (Node 26):
 
 | File               | Raw      | Gzip    | Brotli  |
 | ------------------ | -------- | ------- | ------- |
-| `build/index.mjs`  | 17.50 kB | 5.90 kB | 5.09 kB |
-| `build/index.cjs`  | 17.74 kB | 5.93 kB | 5.12 kB |
-| `build/index.d.ts` | 4.07 kB  | 1.59 kB | 1.36 kB |
+| `build/index.mjs`  | 20.67 kB | 6.80 kB | 5.90 kB |
+| `build/index.cjs`  | 20.96 kB | 6.84 kB | 5.92 kB |
+| `build/index.d.ts` | 5.07 kB  | 1.87 kB | 1.61 kB |
 
-The gzip budget is 6 kB; `npm run verify` fails past it. The package declares
-`"sideEffects": false`, so a bundler drops what a program does not import. The only state is a
-cache of at most eight `Intl.DateTimeFormat` objects, one per time zone in use, built on first use.
+The gzip budget is 7 kB (6 kB until 1.2.0 added the relative and short dates); `npm run verify`
+fails past it. The package declares `"sideEffects": false`, so a bundler drops what a program does
+not import. The only state is a cache of at most eight `Intl.DateTimeFormat` objects, one per time zone in use, built on first use.
 
 | Use        | Entry                                                             |
 | ---------- | ----------------------------------------------------------------- |
@@ -450,8 +511,8 @@ cache of at most eight `Intl.DateTimeFormat` objects, one per time zone in use, 
 ## TypeScript
 
 The types ship with the package, one bundled declaration for bundler, Node CommonJS and Node ES
-module resolution. `TimeZoneOptions`, `FormatDateTimeOptions` (1.1.0) and `ZonedTime` are exported
-as types. Calendar dates and
+module resolution. `TimeZoneOptions`, `FormatDateTimeOptions` (1.1.0), `RelativeToNowOptions` (1.2.0) and
+`ZonedTime` are exported as types. Calendar dates and
 times of day are plain `string`s: the functions check them at run time.
 
 ## FAQ
@@ -511,7 +572,7 @@ The ESLint, Prettier, TypeScript and Vitest settings come from
 keeps `lib/` free of Node, DOM and React. CI runs the gate on Node 24 (the engines floor) and 26
 (the Active LTS).
 
-The 255 tests run in Node; coverage must stay at 100 %. Each module has its own test file,
+The 320 tests run in Node; coverage must stay at 100 %. Each module has its own test file,
 `index.test.ts` pins the exports, `types.test.ts` the type surface, `regression.test.ts` the fixed
 bugs and `readme.test.ts` the examples of this README. `scripts/verify-build.mjs` checks that the
 build imports nothing, that ES module and CommonJS export the same names, and that every path

@@ -5,6 +5,8 @@ import {
   DAY_NAMES,
   daysBetween,
   formatDateTime,
+  formatRelativeTime,
+  formatShortDate,
   getDaysInMonth,
   getIsoWeekday,
   instantToZonedTime,
@@ -14,6 +16,7 @@ import {
 } from "../lib/index";
 import type {
   FormatDateTimeOptions,
+  RelativeToNowOptions,
   TimeZoneOptions,
   ZonedTime,
 } from "../lib/index";
@@ -43,6 +46,17 @@ describe("type surface", () => {
       (date: Date | number, options?: FormatDateTimeOptions) => string
     >();
     expectTypeOf<TimeZoneOptions>().toExtend<FormatDateTimeOptions>();
+    // 1.2.0
+    expectTypeOf(formatRelativeTime).toEqualTypeOf<
+      (date: Date | number, options?: RelativeToNowOptions) => string
+    >();
+    expectTypeOf(formatShortDate).toEqualTypeOf<
+      (date: Date | number, options?: RelativeToNowOptions) => string
+    >();
+    expectTypeOf<RelativeToNowOptions["now"]>().toEqualTypeOf<
+      Date | number | undefined
+    >();
+    expectTypeOf<TimeZoneOptions>().toExtend<RelativeToNowOptions>();
     expectTypeOf(isTimeOfDay).toEqualTypeOf<(value: unknown) => boolean>();
     expectTypeOf(DAY_NAMES).toEqualTypeOf<readonly string[]>();
     expectTypeOf(MONTH_NAMES).toEqualTypeOf<readonly string[]>();
@@ -78,6 +92,11 @@ describe("type surface", () => {
     expect(() => formatDateTime(0, { timeZone: 3 })).toThrow(TypeError);
     // @ts-expect-error the time zone is an option, not a positional argument
     expect(getIsoWeekday("2026-11-10", "UTC")).toBe(2);
+  });
+
+  test("should refuse a now that is not an instant", () => {
+    // @ts-expect-error now is a Date or a timestamp, not a calendar date
+    expect(() => formatShortDate(0, { now: "2026-12-15" })).toThrow(TypeError);
   });
 
   test("should keep the name lists read-only", () => {

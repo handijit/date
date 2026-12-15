@@ -10,6 +10,12 @@ type FormatDateTimeOptions = TimeZoneOptions & {
   style?: "short" | "long";
 };
 
+/** Options of `formatRelativeTime` and `formatShortDate`. */
+type RelativeToNowOptions = TimeZoneOptions & {
+  /** The moment the instant is compared with: a `Date` or a timestamp in ms. Defaults to `Date.now()`. */
+  now?: Date | number;
+};
+
 /** An instant as the wall clock of a time zone shows it (`instantToZonedTime`). */
 type ZonedTime = {
   /** The calendar date, "yyyy-MM-dd": the company's day when the zone is the company's. */
@@ -48,6 +54,7 @@ export type {
   CalendarDate,
   CalendarDateTime,
   FormatDateTimeOptions,
+  RelativeToNowOptions,
   TimeZoneOptions,
   ZonedTime,
 };

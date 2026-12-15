@@ -6,6 +6,8 @@ import {
   DAY_NAMES,
   daysBetween,
   formatDateTime,
+  formatRelativeTime,
+  formatShortDate,
   getDaysInMonth,
   getIsoWeekday,
   instantToZonedTime,
@@ -158,6 +160,28 @@ describe("README", () => {
         "formatDateTime: expected a Date or a timestamp in milliseconds, received string"
       )
     );
+  });
+
+  test("formatRelativeTime", () => {
+    const now = new Date("2026-12-15T11:05:00Z");
+    const at = (iso: string): string =>
+      formatRelativeTime(new Date(iso), { now });
+    expect(at("2026-12-15T11:04:30Z")).toBe("az önce");
+    expect(at("2026-12-15T11:00:00Z")).toBe("5 dakika önce");
+    expect(at("2026-12-15T08:05:00Z")).toBe("3 saat önce");
+    expect(at("2026-12-14T08:00:00Z")).toBe("dün");
+    expect(at("2026-12-12T08:00:00Z")).toBe("3 gün önce");
+    expect(at("2026-11-06T08:00:00Z")).toBe("6 Kas");
+    expect(at("2026-12-15T11:10:00Z")).toBe("5 dakika sonra");
+    expect(at("2026-12-14T20:30:00Z")).toBe("14 saat önce");
+  });
+
+  test("formatShortDate", () => {
+    const now = new Date("2026-12-15T11:05:00Z");
+    const at = (iso: string): string => formatShortDate(new Date(iso), { now });
+    expect(at("2026-11-06T08:00:00Z")).toBe("6 Kas");
+    expect(at("2025-11-06T08:00:00Z")).toBe("6 Kas 2025");
+    expect(at("2026-12-31T21:30:00Z")).toBe("1 Oca 2027");
   });
 
   test("the name lists", () => {

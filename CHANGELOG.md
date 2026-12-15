@@ -7,6 +7,25 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-15
+
+### Added
+
+- `formatRelativeTime`: how far an instant is from `now` in Turkish: "az önce" (under a minute,
+  either way), "5 dakika önce", "3 saat önce", then by calendar dates in the time zone "dün",
+  "3 gün önce" up to six; ahead "5 dakika sonra", "3 saat sonra", "yarın", "3 gün sonra". A week or
+  more away it is the short date.
+- `formatShortDate`: the date with the three-letter Turkish month, "6 Kas", and the year when it
+  is not now's year, "6 Kas 2025".
+- `RelativeToNowOptions` type (`TimeZoneOptions` and `now`, a `Date` or a timestamp, defaulting to
+  `Date.now()`). Both functions write the Turkish text themselves: no `Intl.RelativeTimeFormat`,
+  so they run the same on React Native (Hermes).
+
+### Changed
+
+- The gzip budget of `build/index.mjs` is 7 kB (was 6 kB): the entry is 6.80 kB with the two
+  functions.
+
 ## [1.1.0] - 2026-12-15
 
 ### Added
@@ -63,6 +82,8 @@ the fixes below; [the README's migration table](./README.md#migrating-from-handi
   the date and time were those of the whole millisecond. The timestamp is now cut toward zero, as
   `new Date(1.5)` and `Intl` do: `millisecond: 1`, `offset: "+02:00"`.
 
-[Unreleased]: https://github.com/handijit/date/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/handijit/date/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/handijit/date/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/handijit/date/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/handijit/date/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/handijit/date/releases/tag/v1.0.0

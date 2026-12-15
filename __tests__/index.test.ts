@@ -6,6 +6,8 @@ const EXPECTED_FUNCTIONS = [
   "addDays",
   "daysBetween",
   "formatDateTime",
+  "formatRelativeTime",
+  "formatShortDate",
   "getDaysInMonth",
   "getIsoWeekday",
   "instantToZonedTime",
@@ -48,5 +50,9 @@ describe("public entry point", () => {
     expect(api.getDaysInMonth(2026, 3)).toBe(31);
     expect(api.MONTH_NAMES[2]).toBe("Mart");
     expect(api.isTimeOfDay("02:30")).toBe(true);
+    expect(api.formatRelativeTime(at - 3 * 3_600_000, { now: at })).toBe(
+      "3 saat önce"
+    );
+    expect(api.formatShortDate(at, { now: at })).toBe("29 Mar");
   });
 });
