@@ -8,12 +8,20 @@ type TimeZoneOptions = {
 type FormatDateTimeOptions = TimeZoneOptions & {
   /** "short": "15.12.2026 14:05" (the default); "long": "15 Aralık 2026, 14:05". */
   style?: "short" | "long";
+  /** Whether the long form has a comma before the time. Defaults to `true`; `false`: "15 Aralık 2026 14:05". */
+  comma?: boolean;
 };
 
 /** Options of `formatRelativeTime` and `formatShortDate`. */
 type RelativeToNowOptions = TimeZoneOptions & {
   /** The moment the instant is compared with: a `Date` or a timestamp in ms. Defaults to `Date.now()`. */
   now?: Date | number;
+};
+
+/** Options of `formatRelativeTime`. */
+type FormatRelativeTimeOptions = RelativeToNowOptions & {
+  /** The most calendar days written as "N gün önce/sonra"; further away is the short date. Defaults to 6. */
+  maxDays?: number;
 };
 
 /** An instant as the wall clock of a time zone shows it (`instantToZonedTime`). */
@@ -54,6 +62,7 @@ export type {
   CalendarDate,
   CalendarDateTime,
   FormatDateTimeOptions,
+  FormatRelativeTimeOptions,
   RelativeToNowOptions,
   TimeZoneOptions,
   ZonedTime,

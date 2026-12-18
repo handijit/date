@@ -63,6 +63,51 @@ describe("formatRelativeTime", () => {
     expect(formatRelativeTime(date, { now: new Date(NOW) })).toBe(expected);
   });
 
+  describe("maxDays", () => {
+    test.each([
+      [istanbul(9, 0), "6 gün önce"],
+      [istanbul(8, 23, 59), "7 gün önce"],
+      [Date.UTC(2026, 10, 15, 9), "30 gün önce"],
+      [Date.UTC(2026, 10, 14, 9), "14 Kas"],
+      [Date.UTC(2027, 0, 14, 9), "30 gün sonra"],
+      [Date.UTC(2027, 0, 15, 9), "15 Oca 2027"],
+    ])("should write %j as %s with maxDays 30", (date, expected) => {
+      expect(formatRelativeTime(date, { now: NOW, maxDays: 30 })).toBe(
+        expected
+      );
+    });
+
+    test("should write the date from two days with maxDays 1", () => {
+      expect(
+        formatRelativeTime(istanbul(14, 9), { now: NOW, maxDays: 1 })
+      ).toBe("dün");
+      expect(
+        formatRelativeTime(istanbul(13, 9), { now: NOW, maxDays: 1 })
+      ).toBe("13 Ara");
+    });
+
+    test.each([0, -1, 1.5, NaN, Infinity])(
+      "should throw a RangeError for maxDays %d",
+      (maxDays) => {
+        expect(() => formatRelativeTime(NOW, { now: NOW, maxDays })).toThrow(
+          new RangeError(
+            `formatRelativeTime: expected maxDays to be a whole number from 1, received ${String(maxDays)}`
+          )
+        );
+      }
+    );
+
+    test("should throw a TypeError for a maxDays that is not a number", () => {
+      expect(() =>
+        formatRelativeTime(NOW, { maxDays: "30" as unknown as number })
+      ).toThrow(
+        new TypeError(
+          "formatRelativeTime: expected maxDays to be a number, received string"
+        )
+      );
+    });
+  });
+
   test("should count calendar days in the time zone", () => {
     // 20:30 UTC on the 13th is the 13th in UTC but 23:30 on the 13th in Istanbul too;
     // 21:30 UTC is already the 14th in Istanbul.

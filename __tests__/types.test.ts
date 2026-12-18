@@ -2,9 +2,13 @@ import { describe, expect, expectTypeOf, test } from "vitest";
 
 import {
   addDays,
+  addMonths,
+  addYears,
   DAY_NAMES,
   daysBetween,
+  endOfMonth,
   formatDateTime,
+  formatDueIn,
   formatRelativeTime,
   formatShortDate,
   getDaysInMonth,
@@ -12,10 +16,13 @@ import {
   instantToZonedTime,
   isTimeOfDay,
   MONTH_NAMES,
+  startOfMonth,
+  today,
   zonedTimeToInstant,
 } from "../lib/index";
 import type {
   FormatDateTimeOptions,
+  FormatRelativeTimeOptions,
   RelativeToNowOptions,
   TimeZoneOptions,
   ZonedTime,
@@ -47,9 +54,11 @@ describe("type surface", () => {
     >();
     expectTypeOf<TimeZoneOptions>().toExtend<FormatDateTimeOptions>();
     // 1.2.0
+    // 1.3.0 widens the options with `maxDays`; every 1.2 call still type-checks.
     expectTypeOf(formatRelativeTime).toEqualTypeOf<
-      (date: Date | number, options?: RelativeToNowOptions) => string
+      (date: Date | number, options?: FormatRelativeTimeOptions) => string
     >();
+    expectTypeOf<RelativeToNowOptions>().toExtend<FormatRelativeTimeOptions>();
     expectTypeOf(formatShortDate).toEqualTypeOf<
       (date: Date | number, options?: RelativeToNowOptions) => string
     >();
@@ -58,6 +67,24 @@ describe("type surface", () => {
     >();
     expectTypeOf<TimeZoneOptions>().toExtend<RelativeToNowOptions>();
     expectTypeOf(isTimeOfDay).toEqualTypeOf<(value: unknown) => boolean>();
+    // 1.3.0
+    expectTypeOf(addMonths).toEqualTypeOf<
+      (date: string, months: number) => string
+    >();
+    expectTypeOf(addYears).toEqualTypeOf<
+      (date: string, years: number) => string
+    >();
+    expectTypeOf(startOfMonth).toEqualTypeOf<(date: string) => string>();
+    expectTypeOf(endOfMonth).toEqualTypeOf<(date: string) => string>();
+    expectTypeOf(today).toEqualTypeOf<
+      (options?: RelativeToNowOptions) => string
+    >();
+    expectTypeOf(formatDueIn).toEqualTypeOf<
+      (date: string, options?: RelativeToNowOptions) => string
+    >();
+    expectTypeOf<FormatDateTimeOptions["comma"]>().toEqualTypeOf<
+      boolean | undefined
+    >();
     expectTypeOf(DAY_NAMES).toEqualTypeOf<readonly string[]>();
     expectTypeOf(MONTH_NAMES).toEqualTypeOf<readonly string[]>();
   });

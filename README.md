@@ -163,11 +163,18 @@ type TimeZoneOptions = {
 type FormatDateTimeOptions = TimeZoneOptions & {
   /** "short": "15.12.2026 14:05" (the default); "long": "15 Aralık 2026, 14:05". (1.1.0) */
   style?: "short" | "long";
+  /** Whether the long form has a comma before the time. Defaults to `true`. (1.3.0) */
+  comma?: boolean;
 };
 
 type RelativeToNowOptions = TimeZoneOptions & {
   /** The moment the instant is compared with: a `Date` or a timestamp in ms. Defaults to `Date.now()`. (1.2.0) */
   now?: Date | number;
+};
+
+type FormatRelativeTimeOptions = RelativeToNowOptions & {
+  /** The most calendar days written as "N gün önce/sonra". Defaults to 6. (1.3.0) */
+  maxDays?: number;
 };
 
 type ZonedTime = {
@@ -348,6 +355,70 @@ instantToZonedTime(new Date("2026-11-12T09:00:00Z"), {
 - An offset that is not a whole number of minutes (local mean time, before standard time) is
   written with seconds: `"+01:55:52"`.
 
+### `addMonths` and `addYears`
+
+```ts
+addMonths(date: string, months: number): string
+addYears(date: string, years: number): string
+```
+
+**Returns** (1.3.0) the calendar date moved by whole months or years, back when the count is
+negative. A day the target month does not have is clamped to its last day, so a monthly or yearly
+period never skips a month. Each call counts from the date it is given: chain from the start, not
+from the previous result, to keep the 31st. A count that is not a whole number is a `RangeError`,
+a result outside 0001 to 9999 too.
+
+```ts
+addMonths("2026-01-31", 1); // "2026-02-28"
+addMonths("2028-01-31", 1); // "2028-02-29"
+addMonths("2026-01-15", -1); // "2025-12-15"
+addYears("2028-02-29", 1); // "2029-02-28"
+```
+
+### `startOfMonth` and `endOfMonth`
+
+```ts
+startOfMonth(date: string): string
+endOfMonth(date: string): string
+```
+
+**Returns** (1.3.0) the first and the last day of the calendar date's month.
+
+```ts
+startOfMonth("2026-11-18"); // "2026-11-01"
+endOfMonth("2028-02-10"); // "2028-02-29"
+```
+
+### `today`
+
+```ts
+today(options?: RelativeToNowOptions): string
+```
+
+**Returns** (1.3.0) today's calendar date, "yyyy-MM-dd", on the wall clock of `timeZone`: the
+company's day by default, whatever the zone of the server or the device. The shortcut of
+`instantToZonedTime(now).date`.
+
+```ts
+today({ now: new Date("2026-12-10T21:00:00Z") }); // "2026-12-11": already the 11th in Istanbul
+```
+
+### `formatDueIn`
+
+```ts
+formatDueIn(date: string, options?: RelativeToNowOptions): string
+```
+
+**Returns** (1.3.0) how far a calendar date (a due or a renewal date) is from `today(options)`, in
+Turkish: `"bugün"`, `"yarın"`, `"dün"`, `"3 gün sonra"`, `"5 gün geçti"`. Every distance is in
+days, however far.
+
+```ts
+const now = new Date("2026-12-18T09:00:00Z");
+formatDueIn("2026-12-21", { now }); // "3 gün sonra"
+formatDueIn("2026-12-13", { now }); // "5 gün geçti"
+```
+
 ### `formatDateTime`
 
 ```ts
@@ -363,8 +434,9 @@ TASARIM date rules):
 | `"long"` (1.1.0)    | `d MMMM yyyy, HH:mm` | `"15 Aralık 2026, 14:05"` | a detail screen, a message, an email |
 
 The long form writes the day without a leading zero and the month from `MONTH_NAMES`. Midnight is
-`00:00`, never `24:00`; seconds are cut off, not rounded. A `style` other than `"short"` or
-`"long"` is a `RangeError`.
+`00:00`, never `24:00`; seconds are cut off, not rounded. `comma: false` (1.3.0) drops the long
+form's comma, "15 Aralık 2026 14:05"; the short form has none. A `style` other than `"short"` or
+`"long"` is a `RangeError`, a `comma` that is not a boolean a `TypeError`.
 
 ```ts
 formatDateTime(new Date("2026-11-10T11:30:00Z")); // "10.11.2026 14:30"
@@ -372,13 +444,17 @@ formatDateTime(new Date("2026-11-10T11:30:00Z"), { timeZone: "Europe/Berlin" });
 formatDateTime(new Date("2026-11-10T21:30:00Z")); // "11.11.2026 00:30"
 formatDateTime(0); // "01.01.1970 02:00"
 formatDateTime(new Date("2026-12-15T11:05:00Z"), { style: "long" }); // "15 Aralık 2026, 14:05"
+formatDateTime(new Date("2026-12-15T11:05:00Z"), {
+  style: "long",
+  comma: false,
+}); // "15 Aralık 2026 14:05"
 formatDateTime("2026-11-10"); // throws TypeError: formatDateTime: expected a Date or a timestamp in milliseconds, received string
 ```
 
 ### `formatRelativeTime`
 
 ```ts
-formatRelativeTime(date: Date | number, options?: RelativeToNowOptions): string
+formatRelativeTime(date: Date | number, options?: FormatRelativeTimeOptions): string
 ```
 
 **Returns** (1.2.0) how far the instant is from `now`, in Turkish:
@@ -389,12 +465,13 @@ formatRelativeTime(date: Date | number, options?: RelativeToNowOptions): string
 | 1 to 59 minutes                                         | `"5 dakika önce"` | `"5 dakika sonra"` |
 | 1 to 23 hours                                           | `"3 saat önce"`   | `"3 saat sonra"`   |
 | 24 hours or more, the next or previous date in the zone | `"dün"`           | `"yarın"`          |
-| 2 to 6 dates away                                       | `"3 gün önce"`    | `"3 gün sonra"`    |
-| 7 dates or more away                                    | `"6 Kas"`         | `"22 Ara"`         |
+| 2 to `maxDays` (6) dates away                           | `"3 gün önce"`    | `"3 gün sonra"`    |
+| more than `maxDays` dates away                          | `"6 Kas"`         | `"22 Ara"`         |
 
 Minutes and hours are elapsed time, cut down (59 min 59 s is "59 dakika"); under a day it never
 says "dün", so 23:30 yesterday at 14:05 is "14 saat önce". From 24 hours on it counts calendar
-dates in `timeZone`, and from a week on it is `formatShortDate`'s text. A moment less than a
+dates in `timeZone`, and past `maxDays` (a whole number from 1, 6 by default; 1.3.0) it is
+`formatShortDate`'s text: `maxDays: 30` keeps "30 gün önce" relative. A moment less than a
 minute ahead is "az önce" too, so a server clock a few seconds ahead of the device's does not make
 a message just sent read as future. Pass `now` in tests and on the server; on a screen that stays
 open, call it again to refresh the text.
@@ -408,6 +485,7 @@ formatRelativeTime(new Date("2026-12-14T08:00:00Z"), { now }); // "dün"
 formatRelativeTime(new Date("2026-12-12T08:00:00Z"), { now }); // "3 gün önce"
 formatRelativeTime(new Date("2026-11-06T08:00:00Z"), { now }); // "6 Kas"
 formatRelativeTime(new Date("2026-12-15T11:10:00Z"), { now }); // "5 dakika sonra"
+formatRelativeTime(new Date("2026-11-15T08:00:00Z"), { now, maxDays: 30 }); // "30 gün önce"
 ```
 
 ### `formatShortDate`
@@ -464,11 +542,11 @@ first - Date.UTC(2026, 2, 28, 8); // 82800000: 23 hours after the day before's r
 ### Days left until a due date
 
 ```ts
-const today = instantToZonedTime(Date.now()).date;
-const left = daysBetween(today, "2026-12-31");
+const left = daysBetween(today(), "2026-12-31");
+formatDueIn("2026-12-31"); // "13 gün sonra" on 18 December
 ```
 
-`today` is the company's day, whatever the server's time zone is.
+`today()` is the company's day, whatever the server's time zone is.
 
 ## Errors
 
@@ -494,11 +572,12 @@ Measured by `npm run size` on the unminified builds (Node 26):
 
 | File               | Raw      | Gzip    | Brotli  |
 | ------------------ | -------- | ------- | ------- |
-| `build/index.mjs`  | 20.67 kB | 6.80 kB | 5.90 kB |
-| `build/index.cjs`  | 20.96 kB | 6.84 kB | 5.92 kB |
-| `build/index.d.ts` | 5.07 kB  | 1.87 kB | 1.61 kB |
+| `build/index.mjs`  | 24.82 kB | 7.75 kB | 6.73 kB |
+| `build/index.cjs`  | 25.23 kB | 7.80 kB | 6.78 kB |
+| `build/index.d.ts` | 7.10 kB  | 2.44 kB | 2.12 kB |
 
-The gzip budget is 7 kB (6 kB until 1.2.0 added the relative and short dates); `npm run verify`
+The gzip budget is 8 kB (6 kB until 1.2.0 added the relative and short dates, 7 kB until 1.3.0
+added the month arithmetic and `formatDueIn`); `npm run verify`
 fails past it. The package declares `"sideEffects": false`, so a bundler drops what a program does
 not import. The only state is a cache of at most eight `Intl.DateTimeFormat` objects, one per time zone in use, built on first use.
 

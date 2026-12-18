@@ -5,7 +5,7 @@ import { brotliCompressSync, gzipSync } from "node:zlib";
 // comments (the consumer's bundler minifies), so the budget is generous against the raw text
 // and tight enough to catch an accidentally bundled dependency or zone table.
 const BUDGETS = {
-  "build/index.mjs": 7_000,
+  "build/index.mjs": 8_000,
 };
 const OUTPUTS = [
   ...Object.keys(BUDGETS),

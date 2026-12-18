@@ -4,14 +4,20 @@ import * as api from "../lib/index";
 
 const EXPECTED_FUNCTIONS = [
   "addDays",
+  "addMonths",
+  "addYears",
   "daysBetween",
+  "endOfMonth",
   "formatDateTime",
+  "formatDueIn",
   "formatRelativeTime",
   "formatShortDate",
   "getDaysInMonth",
   "getIsoWeekday",
   "instantToZonedTime",
   "isTimeOfDay",
+  "startOfMonth",
+  "today",
   "zonedTimeToInstant",
 ] as const;
 const EXPECTED_CONSTANTS = ["DAY_NAMES", "MONTH_NAMES"] as const;
@@ -54,5 +60,9 @@ describe("public entry point", () => {
       "3 saat önce"
     );
     expect(api.formatShortDate(at, { now: at })).toBe("29 Mar");
+    expect(api.addMonths(api.endOfMonth("2026-01-10"), 1)).toBe("2026-02-28");
+    expect(api.addYears(api.startOfMonth(start), 1)).toBe("2027-03-01");
+    expect(api.today({ now: at })).toBe(start);
+    expect(api.formatDueIn("2026-04-01", { now: at })).toBe("3 gün sonra");
   });
 });

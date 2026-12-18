@@ -7,6 +7,24 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-18
+
+### Added
+
+- `addMonths` and `addYears`: move a calendar date by whole months or years, clamping a day the
+  target month does not have to its last day ("2026-01-31" + 1 month is "2026-02-28").
+- `startOfMonth` and `endOfMonth`: the first and the last day of a calendar date's month.
+- `today`: today's calendar date on the wall clock of the zone, the company's day by default.
+- `formatDueIn`: how far a calendar date is from today in Turkish: "bugün", "yarın", "dün",
+  "3 gün sonra", "5 gün geçti".
+- `formatDateTime` `comma: false`: the long form without the comma, "15 Aralık 2026 14:05".
+- `formatRelativeTime` `maxDays` (6 by default): the most calendar days written relatively, so
+  `maxDays: 30` keeps "30 gün önce". `FormatRelativeTimeOptions` type.
+
+### Changed
+
+- The gzip budget of `build/index.mjs` is 8 kB (was 7 kB): the entry is 7.75 kB.
+
 ## [1.2.0] - 2026-12-15
 
 ### Added
@@ -82,7 +100,8 @@ the fixes below; [the README's migration table](./README.md#migrating-from-handi
   the date and time were those of the whole millisecond. The timestamp is now cut toward zero, as
   `new Date(1.5)` and `Intl` do: `millisecond: 1`, `offset: "+02:00"`.
 
-[Unreleased]: https://github.com/handijit/date/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/handijit/date/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/handijit/date/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/handijit/date/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/handijit/date/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/handijit/date/compare/v1.0.0...v1.0.1

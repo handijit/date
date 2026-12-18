@@ -151,5 +151,30 @@ describe("formatDateTime", () => {
         )
       );
     });
+
+    test("should drop the comma of the long form when comma is false", () => {
+      const at = Date.UTC(2026, 10, 1, 14, 45);
+      expect(formatDateTime(at, { style: "long", comma: false })).toBe(
+        "1 Kasım 2026 17:45"
+      );
+      expect(formatDateTime(at, { style: "long", comma: true })).toBe(
+        "1 Kasım 2026, 17:45"
+      );
+      expect(formatDateTime(at, { comma: false })).toBe("01.11.2026 17:45");
+    });
+
+    test.each([
+      ["no", "string"],
+      [null, "null"],
+      [0, "number"],
+    ])("should throw a TypeError for comma %j", (comma, name) => {
+      expect(() =>
+        formatDateTime(0, { comma: comma as unknown as boolean })
+      ).toThrow(
+        new TypeError(
+          `formatDateTime: expected comma to be a boolean, received ${name}`
+        )
+      );
+    });
   });
 });

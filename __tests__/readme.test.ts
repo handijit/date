@@ -3,9 +3,13 @@ import { describe, expect, test } from "vitest";
 
 import {
   addDays,
+  addMonths,
+  addYears,
   DAY_NAMES,
   daysBetween,
+  endOfMonth,
   formatDateTime,
+  formatDueIn,
   formatRelativeTime,
   formatShortDate,
   getDaysInMonth,
@@ -13,6 +17,8 @@ import {
   instantToZonedTime,
   isTimeOfDay,
   MONTH_NAMES,
+  startOfMonth,
+  today,
   zonedTimeToInstant,
 } from "../lib/index";
 
@@ -47,6 +53,27 @@ describe("README", () => {
         "addDays: expected days to be a whole number, received 1.5"
       )
     );
+  });
+
+  test("addMonths and addYears", () => {
+    expect(addMonths("2026-01-31", 1)).toBe("2026-02-28");
+    expect(addMonths("2028-01-31", 1)).toBe("2028-02-29");
+    expect(addMonths("2026-01-15", -1)).toBe("2025-12-15");
+    expect(addYears("2028-02-29", 1)).toBe("2029-02-28");
+  });
+
+  test("startOfMonth and endOfMonth", () => {
+    expect(startOfMonth("2026-11-18")).toBe("2026-11-01");
+    expect(endOfMonth("2028-02-10")).toBe("2028-02-29");
+  });
+
+  test("today and formatDueIn", () => {
+    expect(today({ now: new Date("2026-12-10T21:00:00Z") })).toBe("2026-12-11");
+    const now = new Date("2026-12-18T09:00:00Z");
+    expect(formatDueIn("2026-12-21", { now })).toBe("3 gün sonra");
+    expect(formatDueIn("2026-12-13", { now })).toBe("5 gün geçti");
+    expect(formatDueIn("2026-12-31", { now })).toBe("13 gün sonra");
+    expect(daysBetween(today({ now }), "2026-12-31")).toBe(13);
   });
 
   test("daysBetween", () => {
@@ -155,6 +182,12 @@ describe("README", () => {
     expect(
       formatDateTime(new Date("2026-12-15T11:05:00Z"), { style: "long" })
     ).toBe("15 Aralık 2026, 14:05");
+    expect(
+      formatDateTime(new Date("2026-12-15T11:05:00Z"), {
+        style: "long",
+        comma: false,
+      })
+    ).toBe("15 Aralık 2026 14:05");
     expect(() => formatDateTime("2026-11-10" as unknown as number)).toThrow(
       new TypeError(
         "formatDateTime: expected a Date or a timestamp in milliseconds, received string"
@@ -174,6 +207,12 @@ describe("README", () => {
     expect(at("2026-11-06T08:00:00Z")).toBe("6 Kas");
     expect(at("2026-12-15T11:10:00Z")).toBe("5 dakika sonra");
     expect(at("2026-12-14T20:30:00Z")).toBe("14 saat önce");
+    expect(
+      formatRelativeTime(new Date("2026-11-15T08:00:00Z"), {
+        now,
+        maxDays: 30,
+      })
+    ).toBe("30 gün önce");
   });
 
   test("formatShortDate", () => {
